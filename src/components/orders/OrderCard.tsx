@@ -1,5 +1,5 @@
 import { format, formatDistanceToNow } from 'date-fns';
-import { Phone, User, Package, Clock, DollarSign, Printer } from 'lucide-react';
+import { Phone, User, Package, Clock, DollarSign, Printer, Receipt } from 'lucide-react';
 import { Order } from '@/types/order';
 import { StatusBadge } from './StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -93,7 +93,7 @@ export function OrderCard({
         </div>
       )}
 
-      <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
         {/*
           Reprint. Accepting an order prints the ticket automatically, so this
           is the second copy: a jam, a torn receipt, or a ticket that walked
@@ -105,19 +105,30 @@ export function OrderCard({
           across this dashboard.
         */}
         <Button
-          onClick={() => printOrder(order)}
+          onClick={() => printOrder(order, 'kitchen')}
           variant="secondary"
-          className="h-12 gap-2 px-4 text-base font-medium"
-          aria-label={`Print ticket for order ${order.order_id}`}
+          className="h-12 flex-1 gap-2 px-3 text-base font-medium"
+          aria-label={`Print kitchen ticket for order ${order.order_id}`}
+          title="Kitchen ticket (no prices)"
         >
           <Printer className="h-5 w-5" />
-          Print
+          Kitchen
+        </Button>
+        <Button
+          onClick={() => printOrder(order, 'receipt')}
+          variant="outline"
+          className="h-12 flex-1 gap-2 px-3 text-base font-medium"
+          aria-label={`Print customer receipt for order ${order.order_id}`}
+          title="Customer receipt (with prices)"
+        >
+          <Receipt className="h-5 w-5" />
+          Receipt
         </Button>
         {onAccept && (
           <Button
             onClick={onAccept}
             disabled={isLoading}
-            className="h-12 flex-1 text-base bg-success hover:bg-success/90 text-success-foreground"
+            className="h-12 min-w-[7rem] flex-1 text-base bg-success hover:bg-success/90 text-success-foreground"
           >
             Accept
           </Button>
@@ -127,7 +138,7 @@ export function OrderCard({
             onClick={onReject}
             disabled={isLoading}
             variant="destructive"
-            className="h-12 flex-1 text-base"
+            className="h-12 min-w-[7rem] flex-1 text-base"
           >
             Reject
           </Button>
@@ -136,7 +147,7 @@ export function OrderCard({
           <Button
             onClick={onMarkReady}
             disabled={isLoading}
-            className="h-12 flex-1 text-base bg-success hover:bg-success/90 text-success-foreground"
+            className="h-12 min-w-[7rem] flex-1 text-base bg-success hover:bg-success/90 text-success-foreground"
           >
             Mark Ready
           </Button>

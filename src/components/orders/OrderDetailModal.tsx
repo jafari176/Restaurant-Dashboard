@@ -1,5 +1,5 @@
 import { format, formatDistanceToNow } from 'date-fns';
-import { Phone, User, Clock, Package, DollarSign, Hash, CheckCircle2, Printer } from 'lucide-react';
+import { Phone, User, Clock, Package, DollarSign, Hash, CheckCircle2, Printer, Receipt } from 'lucide-react';
 import { Order } from '@/types/order';
 import { StatusBadge } from './StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -146,15 +146,26 @@ export function OrderDetailModal({
             received order would otherwise offer no way to reprint its ticket.
           */}
           <Separator />
-          <Button
-            onClick={() => printOrder(order)}
-            variant="secondary"
-            className="h-12 w-full gap-2 text-base font-medium"
-            aria-label={`Print ticket for order ${order.order_id}`}
-          >
-            <Printer className="h-5 w-5" />
-            Print ticket
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => printOrder(order, 'kitchen')}
+              variant="secondary"
+              className="h-12 flex-1 gap-2 text-base font-medium"
+              aria-label={`Print kitchen ticket for order ${order.order_id}`}
+            >
+              <Printer className="h-5 w-5" />
+              Kitchen ticket
+            </Button>
+            <Button
+              onClick={() => printOrder(order, 'receipt')}
+              variant="outline"
+              className="h-12 flex-1 gap-2 text-base font-medium"
+              aria-label={`Print customer receipt for order ${order.order_id}`}
+            >
+              <Receipt className="h-5 w-5" />
+              Receipt
+            </Button>
+          </div>
 
           {/* Actions */}
           {(onAccept || onReject || onMarkReady || onMarkReceived) && (

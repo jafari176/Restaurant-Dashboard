@@ -58,12 +58,31 @@ const TICKET_CSS = `
   .note { border: 1px dashed #000; padding: 5px 6px; margin-top: 7px; page-break-inside: avoid; }
   .note-h { font-weight: 700; font-size: 11px; margin-bottom: 2px; }
   footer { margin-top: 10px; text-align: center; font-size: 10px; }
+  /* Receipt only: the kitchen copy carries no prices. */
+  .it .pr { margin-left: auto; white-space: nowrap; font-weight: 400; }
+  .tot { display: flex; justify-content: space-between; margin: 3px 0; }
+  .tot.grand { font-size: 15px; font-weight: 700; border-top: 1px solid #000; padding-top: 4px; margin-top: 5px; }
 `;
 
 /** The ticket's markup, without a document wrapper. */
-function buildTicketBody(order: Order): string {
+export type TicketKind = 'kitchen' | 'receipt';
+
+/**
+ * One layout, two copies.
+ *
+ * The kitchen copy carries no prices: the line cooks food, it does not take
+ * payment, and money on the ticket is noise that slows the pass. The customer
+ * receipt carries per-line prices, subtotal and the taxed total.
+ */
+function buildTicketBody(order: Order, kind: TicketKind = 'kitchen'): string {
   const items = order.order_items ?? [];
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const isReceipt = kind === 'receipt';
+
+  const money = (n: number) => `$${n.toFixed(2)}`;
+  const subtotal = order.subtotal ?? items.reduce((t, i) => t + i.price * i.quantity, 0);
+  const total = order.subtotal_with_tax ?? subtotal * 1.14975;
+  const tax = total - subtotal;
 
   const placed = order.new_order_at ? new Date(order.new_order_at) : new Date();
   const clock = (d: Date) =>
@@ -78,6 +97,7 @@ function buildTicketBody(order: Order): string {
       (i) => `<div class="it">
         <span class="qty">${i.quantity}&times;</span>
         <span class="nm">${escapeHtml(i.item)}</span>
+        ${isReceipt ? `<span class="pr">${money(i.price * i.quantity)}</span>` : ''}
       </div>`,
     )
     .join('');
@@ -97,7 +117,7 @@ function buildTicketBody(order: Order): string {
 
   return `
   <img class="logo" src="${NEUVA_LOGO_PNG}" alt="Neuva">
-  <div class="sub">KITCHEN TICKET</div>
+  <div class="sub">${isReceipt ? 'RECEIPT' : 'KITCHEN TICKET'}</div>
   <div class="rule"></div>
 
   <div class="lbl">ORDER</div>
@@ -115,6 +135,14 @@ function buildTicketBody(order: Order): string {
   ${rows}
   <div class="line"></div>
   <div class="count"><span>ITEMS</span><span>${itemCount}</span></div>
+  ${
+    isReceipt
+      ? `<div class="line"></div>
+         <div class="tot"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+         <div class="tot"><span>GST + QST</span><span>${money(tax)}</span></div>
+         <div class="tot grand"><span>TOTAL</span><span>${money(total)}</span></div>`
+      : ''
+  }
   ${noteBlock}
 
   <footer>
@@ -127,12 +155,12 @@ function buildTicketBody(order: Order): string {
  * mounts into the host page so the top-level @page rule applies; kept for
  * previewing and testing the layout on its own.
  */
-export function buildTicketHtml(order: Order): string {
+export function buildTicketHtml(order: Order, kind: TicketKind = 'kitchen'): string {
   return `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>Ticket ${escapeHtml(order.order_id)}</title>
+<title>${kind === 'receipt' ? 'Receipt' : 'Ticket'} ${escapeHtml(order.order_id)}</title>
 <style>
   @page { size: 80mm auto; margin: 3mm; }
   body {
@@ -144,7 +172,7 @@ ${TICKET_CSS}
 </style>
 </head>
 <body>
-${buildTicketBody(order)}
+${buildTicketBody(order, kind)}
 </body>
 </html>`;
 }
@@ -163,13 +191,13 @@ ${buildTicketBody(order)}
  * are both removed afterwards, so nothing about the dashboard changes once
  * the dialog closes.
  */
-export function printOrder(order: Order): void {
+export function printOrder(order: Order, kind: TicketKind = 'kitchen'): void {
   document.getElementById('order-print-root')?.remove();
   document.getElementById('order-print-style')?.remove();
 
   const host = document.createElement('div');
   host.id = 'order-print-root';
-  host.innerHTML = buildTicketBody(order);
+  host.innerHTML = buildTicketBody(order, kind);
 
   const style = document.createElement('style');
   style.id = 'order-print-style';

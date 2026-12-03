@@ -154,7 +154,7 @@ export function Dashboard() {
     // skipped on failure so a ticket never goes to the pass for an order the
     // database rejected.
     if (ok !== false) {
-      printOrder({ ...order, status: 'in_progress', accepted_at });
+      printOrder({ ...order, status: 'in_progress', accepted_at }, 'kitchen');
     }
   };
 
